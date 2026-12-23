@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LENTERA - Petualangan Banyak Pengetahuan</title>
+  <style>
+    :root {
+      --warna-play: #2e8b57;
+      --warna-play-bawah: #1d5c39;
+      --warna-exit: #c05640;
+      --warna-exit-bawah: #8c3a29;
+      --warna-emas: #f4d06f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #132a1e;
+      color: #fff;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+    .screen.active { display: block; }
+
+    /* ================= LOBI + VIDEO ================= */
+    #screen-lobby { background: #132a1e; }
+
+    /* [GANTI_VIDEO_DI_SINI] */
+    #bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .lobby-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(to top, rgba(10, 26, 18, 0.8) 0%, rgba(10, 26, 18, 0) 45%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Tombol responsif di lobi */
+    .lobby-actions {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(44px, 13vh, 132px);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(18px, 4vw, 36px);
+      padding: 0 16px;
+    }
+
+    .btn-img {
+      position: relative;
+      background: transparent;
+      border: none;
+      padding: 0;
+      width: clamp(92px, 14vw, 136px);
+      aspect-ratio: 1 / 1;
+      border-radius: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  filter 0.18s ease;
+    }
+
+    .btn-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
+      pointer-events: none;
+      transition: filter 0.18s ease;
+    }
+
+    .btn-img::after {
+      content: attr(data-label);
+      position: absolute;
+      bottom: -24px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--warna-emas);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      opacity: 0.85;
+      transform: translateY(0);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    .btn-img:hover {
+      transform: translateY(-7px) scale(1.08);
+    }
+
+    .btn-img:hover img {
+      filter: drop-shadow(0 12px 24px rgba(244, 208, 111, 0.55))
+              brightness(1.12);
+    }
+
+    .btn-img:hover::after {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+
+    .btn-img:active {
+      transform: translateY(5px) scale(0.94);
+    }
+
+    .btn-img:active img {
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7))
+              brightness(0.92);
+    }
+
+    .btn-game {
+      font-weight: 800;
+      font-size: clamp(18px, 2.2vw, 22px);
+      letter-spacing: 1px;
+      padding: 14px 38px;
+      border-radius: 999px;
+      border: 3px solid var(--warna-emas);
+      color: #fff;
+      cursor: pointer;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.18s ease,
+                  filter 0.18s ease;
+    }
+
+    .btn-game:hover {
+      transform: translateY(-5px) scale(1.06);
+      filter: brightness(1.12);
+    }
+
+    .btn-game:active {
+      transform: translateY(4px) scale(0.97);
+      filter: brightness(0.95);
+    }
+
+    .btn-play {
+      background: linear-gradient(180deg, #3da66b 0%, var(--warna-play) 100%);
+      box-shadow: 0 6px 0 var(--warna-play-bawah), 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .btn-play:hover {
+      box-shadow: 0 10px 0 var(--warna-play-bawah),
+                  0 16px 32px rgba(46, 139, 87, 0.65),
+                  0 0 18px rgba(244, 208, 111, 0.45);
+    }
+    .btn-play:active {
+      box-shadow: 0 2px 0 var(--warna-play-bawah), 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-exit {
+      background: linear-gradient(180deg, #d96b52 0%, var(--warna-exit) 100%);
+      box-shadow: 0 6px 0 var(--warna-exit-bawah), 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .btn-exit:hover {
+      box-shadow: 0 10px 0 var(--warna-exit-bawah),
+                  0 16px 32px rgba(192, 86, 64, 0.65),
+                  0 0 18px rgba(244, 208, 111, 0.45);
+    }
+    .btn-exit:active {
+      box-shadow: 0 2px 0 var(--warna-exit-bawah), 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ================= MENU (MAP VIDEO FULL + PIN ZONA) ================= */
+    .center-box-screen {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .center-box-screen.active { display: flex; }
+
+    #screen-menu {
+      background: #0b192c;
+      padding: 0;
+    }
+
+    .map-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .map-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 1;
+    }
+
+    .map-locks {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .lock-pin {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: clamp(42px, 5.2vw, 68px);
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, rgba(56, 36, 22, 0.96) 0%, rgba(24, 17, 13, 0.96) 100%);
+      border: 2.5px solid var(--warna-emas);
+      box-shadow: 0 6px 0 rgba(12, 9, 7, 0.9), 0 12px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: not-allowed;
+      animation: gembokMengambang var(--dur, 3.2s) ease-in-out var(--delay, 0s) infinite;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.18s ease,
+                  opacity 0.18s ease;
+    }
+
+    .lock-pin svg {
+      width: 62%;
+      height: 62%;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+    }
+
+    .lock-pin:hover {
+      transform: translate(-50%, -58%) scale(1.12) rotate(-5deg);
+      box-shadow: 0 8px 0 rgba(12, 9, 7, 0.9), 0 0 18px rgba(244, 208, 111, 0.5);
+    }
+
+    .lock-pin::after {
+      content: attr(data-zone);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: rgba(15, 29, 22, 0.94);
+      color: var(--warna-emas);
+      border: 1.5px solid rgba(244, 208, 111, 0.8);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .lock-pin:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Tombol daerah terbuka (seperti gembok tapi tanpa gembok & agak pudar) */
+    .lock-pin.unlocked {
+      opacity: 0.68;
+      cursor: pointer;
+      background: radial-gradient(circle at 35% 30%, rgba(46, 139, 87, 0.52) 0%, rgba(19, 42, 30, 0.68) 100%);
+      border: 2px dashed rgba(244, 208, 111, 0.82);
+      box-shadow: 0 4px 0 rgba(12, 26, 18, 0.55), 0 8px 18px rgba(0, 0, 0, 0.35);
+      animation: pinTerbuka var(--dur, 3.2s) ease-in-out infinite;
+    }
+
+    .lock-pin.unlocked:hover {
+      opacity: 0.96;
+      transform: translate(-50%, -58%) scale(1.1);
+      box-shadow: 0 6px 0 rgba(12, 26, 18, 0.65), 0 0 18px rgba(244, 208, 111, 0.45);
+    }
+
+    .lock-pin.unlocked::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      background: rgba(15, 41, 30, 0.82);
+      border-color: rgba(244, 208, 111, 0.65);
+    }
+
+    @keyframes gembokMengambang {
+      0%, 100% { transform: translate(-50%, -50%); }
+      50%      { transform: translate(-50%, -57%); }
+    }
+
+    @keyframes pinTerbuka {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50%      { transform: translate(-50%, -55%) scale(1.04); }
+    }
+
+    .zone-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 40;
+      background: rgba(15, 41, 30, 0.95);
+      color: var(--warna-emas);
+      border: 2px solid var(--warna-emas);
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .zone-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Tombol Kembali bulat */
+    .btn-back-img {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 20;
+      width: clamp(64px, 9vw, 84px);
+      aspect-ratio: 1 / 1;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  filter 0.18s ease;
+    }
+
+    .btn-back-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+      pointer-events: none;
+    }
+
+    .btn-back-img:hover {
+      transform: translateY(-4px) scale(1.06);
+    }
+
+    .btn-back-img:hover img {
+      filter: drop-shadow(0 10px 18px rgba(244, 208, 111, 0.4))
+              brightness(1.08);
+    }
+
+    .btn-back-img:active {
+      transform: translateY(3px) scale(0.95);
+    }
+
+    #screen-exit { background: #0f1f17; }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 41, 30, 0.9);
+      border: 2px solid var(--warna-emas);
+      border-radius: 24px;
+      padding: 36px 28px;
+    }
+    .card h2 { color: var(--warna-emas); font-size: 32px; margin-bottom: 12px; }
+    .card p { margin-bottom: 26px; opacity: 0.9; }
+
+    /* ================= MODAL EXIT ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      width: 90%;
+      max-width: 360px;
+      background: #183628;
+      border: 3px solid var(--warna-emas);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .modal-box h3 { color: var(--warna-emas); font-size: 24px; margin-bottom: 8px; }
+    .modal-box p { margin-bottom: 22px; }
+    .modal-actions { display: flex; justify-content: center; gap: 12px; }
+    .modal-actions .btn-game { font-size: 16px; padding: 10px 26px; }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR 1: LOBI -->
+  <section id="screen-lobby" class="screen active">
+    <video id="bg-video" autoplay loop muted playsinline>
+      <source src="download.mp4" type="video/mp4">
+    </video>
+
+    <div class="lobby-overlay"></div>
+
+    <div class="lobby-actions">
+      <button class="btn-img" data-label="PLAY" aria-label="Play" onclick="bukaMenu()">
+        <img src="PLAY.png" alt="PLAY">
+      </button>
+      <button class="btn-img" data-label="EXIT" aria-label="Exit" onclick="tampilkanKonfirmasiExit()">
+        <img src="EXIT.png" alt="EXIT">
+      </button>
+    </div>
+  </section>
+
+  <!-- LAYAR 2: MENU (MAP VIDEO FULL + PIN ZONA) -->
+  <section id="screen-menu" class="screen center-box-screen">
+    <div class="map-wrapper">
+      <button class="btn-back-img" onclick="kembaliKeLobi()" aria-label="Kembali ke Lobi">
+        <img src="back.png" alt="Kembali">
+      </button>
+      <video id="map-video" class="map-video" autoplay loop muted playsinline>
+        <source src="map%20(2).mp4" type="video/mp4">
+      </video>
+
+      <div class="map-locks" aria-label="Daerah peta">
+        <!-- Desa Bahasa Indonesia (terbuka, tanpa gembok, agak pudar) -->
+        <button type="button" class="lock-pin unlocked" style="--x: 23%; --y: 38%;" data-zone="Desa Bahasa Indonesia" aria-label="Masuk Desa Bahasa Indonesia" onclick="masukDesaBahasaIndonesia()">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="5.5" stroke="#f4d06f" stroke-width="2.2" stroke-dasharray="3 2"/>
+            <path d="M10.5 9.2L15.2 12L10.5 14.8V9.2Z" fill="#f4d06f"/>
+          </svg>
+        </button>
+
+        <!-- Lembah Matematika -->
+        <button type="button" class="lock-pin" style="--x: 51%; --y: 35%; --dur: 3.1s; --delay: 0s;" data-zone="Lembah Matematika" aria-label="Lembah Matematika terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Kampung Bahasa Inggris -->
+        <button type="button" class="lock-pin" style="--x: 15.5%; --y: 59%; --dur: 3.5s; --delay: 0.4s;" data-zone="Kampung Bahasa Inggris" aria-label="Kampung Bahasa Inggris terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Arena PJOK -->
+        <button type="button" class="lock-pin" style="--x: 34%; --y: 74%; --dur: 2.9s; --delay: 0.8s;" data-zone="Arena PJOK" aria-label="Arena PJOK terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Taman Pancasila -->
+        <button type="button" class="lock-pin" style="--x: 49.5%; --y: 61%; --dur: 3.4s; --delay: 0.2s;" data-zone="Taman Pancasila" aria-label="Taman Pancasila terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Pulau Budaya Lokal -->
+        <button type="button" class="lock-pin" style="--x: 53%; --y: 88%; --dur: 3.2s; --delay: 0.6s;" data-zone="Pulau Budaya Lokal" aria-label="Pulau Budaya Lokal terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Danau IPAS -->
+        <button type="button" class="lock-pin" style="--x: 82%; --y: 28%; --dur: 3.6s; --delay: 0.3s;" data-zone="Danau IPAS" aria-label="Danau IPAS terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Hutan Seni dan Budaya -->
+        <button type="button" class="lock-pin" style="--x: 78%; --y: 51%; --dur: 3.0s; --delay: 0.7s;" data-zone="Hutan Seni dan Budaya" aria-label="Hutan Seni dan Budaya terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+
+        <!-- Kampung Pendidikan Agama -->
+        <button type="button" class="lock-pin" style="--x: 80%; --y: 73%; --dur: 3.3s; --delay: 0.5s;" data-zone="Kampung Pendidikan Agama" aria-label="Kampung Pendidikan Agama terkunci">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="#f4d06f" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="10" width="14" height="10.5" rx="3" fill="#e6b84c" stroke="#5c3818" stroke-width="1.6"/>
+            <circle cx="12" cy="15.2" r="1.6" fill="#3a220e"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="zone-toast" class="zone-toast" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- LAYAR 3: KELUAR -->
+  <section id="screen-exit" class="screen center-box-screen">
+    <div class="card">
+      <h2>Sampai Jumpa!</h2>
+      <p>Terima kasih sudah bermain LENTERA.</p>
+      <button class="btn-game btn-play" onclick="kembaliKeLobi()">Masuk Lagi</button>
+    </div>
+  </section>
+
+  <!-- POPUP EXIT -->
+  <div id="exit-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Keluar dari Game?</h3>
+      <p>Yakin ingin keluar dari LENTERA?</p>
+      <div class="modal-actions">
+        <button class="btn-game btn-exit" onclick="keluarGame()">Ya</button>
+        <button class="btn-game btn-play" onclick="tutupKonfirmasiExit()">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bgVideo = document.getElementById('bg-video');
+    const mapVideo = document.getElementById('map-video');
+    const zoneToast = document.getElementById('zone-toast');
+    let toastTimer = null;
+
+    function gantiLayar(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function bukaMenu() {
+      if (bgVideo) bgVideo.pause();
+      gantiLayar('screen-menu');
+      if (mapVideo) mapVideo.play().catch(() => {});
+    }
+    function kembaliKeLobi() {
+      if (mapVideo) mapVideo.pause();
+      gantiLayar('screen-lobby');
+      if (bgVideo) bgVideo.play().catch(() => {});
+    }
+    function tampilkanKonfirmasiExit() {
+      document.getElementById('exit-modal').classList.add('show');
+    }
+    function tutupKonfirmasiExit() {
+      document.getElementById('exit-modal').classList.remove('show');
+    }
+    function keluarGame() {
+      tutupKonfirmasiExit();
+      if (bgVideo) bgVideo.pause();
+      if (mapVideo) mapVideo.pause();
+      gantiLayar('screen-exit');
+    }
+    function masukDesaBahasaIndonesia() {
+      if (!zoneToast) return;
+      zoneToast.textContent = 'Desa Bahasa Indonesia — Siap dimainkan!';
+      zoneToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        zoneToast.classList.remove('show');
+      }, 2200);
+    }
+  </script>
+</body>
+</html>
