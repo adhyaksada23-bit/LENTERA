@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LENTERA - Petualangan Banyak Pengetahuan</title>
+  <style>
+    :root {
+      --warna-play: #2e8b57;
+      --warna-play-bawah: #1d5c39;
+      --warna-exit: #c05640;
+      --warna-exit-bawah: #8c3a29;
+      --warna-emas: #f4d06f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #132a1e;
+      color: #fff;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+    .screen.active { display: block; }
+
+    /* ================= LOBI + VIDEO ================= */
+    #screen-lobby { background: #132a1e; }
+
+    /* [GANTI_VIDEO_DI_SINI] */
+    #bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .lobby-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(to top, rgba(10, 26, 18, 0.8) 0%, rgba(10, 26, 18, 0) 45%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Tombol responsif di bagian bawah tengah antar-device */
+    .lobby-actions {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(48px, 14vh, 140px);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 0 16px;
+    }
+
+    .btn-game {
+      font-weight: 800;
+      font-size: clamp(18px, 2.2vw, 22px);
+      letter-spacing: 1px;
+      padding: 14px 38px;
+      border-radius: 999px;
+      border: 3px solid var(--warna-emas);
+      color: #fff;
+      cursor: pointer;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.18s ease,
+                  filter 0.18s ease;
+    }
+
+    .btn-game:hover {
+      transform: translateY(-5px) scale(1.06);
+      filter: brightness(1.12);
+    }
+
+    .btn-game:active {
+      transform: translateY(4px) scale(0.97);
+      filter: brightness(0.95);
+    }
+
+    .btn-play {
+      background: linear-gradient(180deg, #3da66b 0%, var(--warna-play) 100%);
+      box-shadow: 0 6px 0 var(--warna-play-bawah), 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .btn-play:hover {
+      box-shadow: 0 10px 0 var(--warna-play-bawah),
+                  0 16px 32px rgba(46, 139, 87, 0.65),
+                  0 0 18px rgba(244, 208, 111, 0.45);
+    }
+    .btn-play:active {
+      box-shadow: 0 2px 0 var(--warna-play-bawah), 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-exit {
+      background: linear-gradient(180deg, #d96b52 0%, var(--warna-exit) 100%);
+      box-shadow: 0 6px 0 var(--warna-exit-bawah), 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .btn-exit:hover {
+      box-shadow: 0 10px 0 var(--warna-exit-bawah),
+                  0 16px 32px rgba(192, 86, 64, 0.65),
+                  0 0 18px rgba(244, 208, 111, 0.45);
+    }
+    .btn-exit:active {
+      box-shadow: 0 2px 0 var(--warna-exit-bawah), 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ================= MENU & EXIT ================= */
+    .center-box-screen {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .center-box-screen.active { display: flex; }
+
+    #screen-menu { background: linear-gradient(135deg, #133325, #2e6f52); }
+    #screen-exit { background: #0f1f17; }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 41, 30, 0.9);
+      border: 2px solid var(--warna-emas);
+      border-radius: 24px;
+      padding: 36px 28px;
+    }
+    .card h2 { color: var(--warna-emas); font-size: 32px; margin-bottom: 12px; }
+    .card p { margin-bottom: 26px; opacity: 0.9; }
+
+    /* ================= MODAL EXIT ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      width: 90%;
+      max-width: 360px;
+      background: #183628;
+      border: 3px solid var(--warna-emas);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .modal-box h3 { color: var(--warna-emas); font-size: 24px; margin-bottom: 8px; }
+    .modal-box p { margin-bottom: 22px; }
+    .modal-actions { display: flex; justify-content: center; gap: 12px; }
+    .modal-actions .btn-game { font-size: 16px; padding: 10px 26px; }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR 1: LOBI -->
+  <section id="screen-lobby" class="screen active">
+    <!-- [GANTI_VIDEO_DI_SINI] Ganti nama file video di bawah -->
+    <video id="bg-video" autoplay loop muted playsinline>
+      <source src="download.mp4" type="video/mp4">
+    </video>
+
+    <div class="lobby-overlay"></div>
+
+    <div class="lobby-actions">
+      <button class="btn-game btn-play" onclick="bukaMenu()">▶ PLAY</button>
+      <button class="btn-game btn-exit" onclick="tampilkanKonfirmasiExit()">✕ EXIT</button>
+    </div>
+  </section>
+
+  <!-- LAYAR 2: MENU -->
+  <section id="screen-menu" class="screen center-box-screen">
+    <div class="card">
+      <h2>MENU UTAMA</h2>
+      <p>Pilih level atau materi di sini nanti.</p>
+      <button class="btn-game btn-exit" onclick="kembaliKeLobi()">← Kembali ke Lobi</button>
+    </div>
+  </section>
+
+  <!-- LAYAR 3: KELUAR -->
+  <section id="screen-exit" class="screen center-box-screen">
+    <div class="card">
+      <h2>Sampai Jumpa!</h2>
+      <p>Terima kasih sudah bermain LENTERA.</p>
+      <button class="btn-game btn-play" onclick="kembaliKeLobi()">Masuk Lagi</button>
+    </div>
+  </section>
+
+  <!-- POPUP EXIT -->
+  <div id="exit-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Keluar dari Game?</h3>
+      <p>Yakin ingin keluar dari LENTERA?</p>
+      <div class="modal-actions">
+        <button class="btn-game btn-exit" onclick="keluarGame()">Ya</button>
+        <button class="btn-game btn-play" onclick="tutupKonfirmasiExit()">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bgVideo = document.getElementById('bg-video');
+
+    function gantiLayar(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function bukaMenu() {
+      if (bgVideo) bgVideo.pause();
+      gantiLayar('screen-menu');
+    }
+    function kembaliKeLobi() {
+      gantiLayar('screen-lobby');
+      if (bgVideo) bgVideo.play().catch(() => {});
+    }
+    function tampilkanKonfirmasiExit() {
+      document.getElementById('exit-modal').classList.add('show');
+    }
+    function tutupKonfirmasiExit() {
+      document.getElementById('exit-modal').classList.remove('show');
+    }
+    function keluarGame() {
+      tutupKonfirmasiExit();
+      if (bgVideo) bgVideo.pause();
+      gantiLayar('screen-exit');
+    }
+  </script>
+</body>
+</html>
